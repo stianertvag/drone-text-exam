@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Droneeksamen A2 – øveprøve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{color-scheme:light}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+/* Layout: one centred column, sticky status bar (timer + progress), question card, answer grid for navigation */
+:root{
+  --bg:#eef2f5; --surface:#ffffff; --fg:#17222b; --muted:#5b6b78; --line:#d3dce3;
+  --accent:#e2600f; --accent-soft:#fde9dc; --sky:#1f5f8b; --sky-soft:#e1edf5;
+  --ok:#1d7a47; --ok-soft:#e0f2e7; --bad:#b3261e; --bad-soft:#fbe4e2;
+  --display:"Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f161c; --surface:#18222b; --fg:#e6edf2; --muted:#93a4b1; --line:#2a3845;
+  --accent:#f58a45; --accent-soft:#3a2517; --sky:#7cb6de; --sky-soft:#1b2f3e;
+  --ok:#5fcf8f; --ok-soft:#173226; --bad:#f28b82; --bad-soft:#3a1c1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f161c; --surface:#18222b; --fg:#e6edf2; --muted:#93a4b1; --line:#2a3845;
+  --accent:#f58a45; --accent-soft:#3a2517; --sky:#7cb6de; --sky-soft:#1b2f3e;
+  --ok:#5fcf8f; --ok-soft:#173226; --bad:#f28b82; --bad-soft:#3a1c1a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);padding-inline:16px;padding-block:0 48px}
+.wrap{max-width:720px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+.eyebrow{font:600 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,.opt:focus-within{outline:3px solid var(--sky);outline-offset:2px}
+.btn{border:0;border-radius:8px;padding:12px 20px;font-weight:600;background:var(--accent);color:#fff}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px}
+
+/* start */
+.hero{padding-block:40px 24px;display:grid;gap:12px}
+.hero h1{font-size:clamp(34px,8vw,52px);font-weight:700}
+.hero h1 span{color:var(--accent)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-block:8px 20px}
+.facts div{background:var(--surface);padding:16px}
+.facts b{display:block;font:600 28px/1 var(--display);font-variant-numeric:tabular-nums}
+.facts small{color:var(--muted);font-size:13px}
+.start-body{display:grid;gap:16px}
+.start-body ul{margin:0;padding-left:20px;color:var(--muted)}
+.topics{display:flex;flex-wrap:wrap;gap:8px}
+.topics small{color:var(--muted);margin-left:4px;font-variant-numeric:tabular-nums}
+.start-body p{margin:0;color:var(--muted);max-width:65ch}
+
+/* bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.timer{font:500 18px/1 var(--mono);font-variant-numeric:tabular-nums;padding:8px 10px;border-radius:6px;background:var(--sky-soft);color:var(--sky)}
+.timer.low{background:var(--bad-soft);color:var(--bad)}
+.prog{flex:1;min-width:0}
+.prog .track{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
+.prog .fill{height:100%;background:var(--sky);width:0;transition:width .2s}
+.prog span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* question */
+.qhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.qtext{font:600 22px/1.3 var(--display);margin-bottom:20px;text-wrap:pretty}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:14px;cursor:pointer;background:var(--surface)}
+.opt input{margin-top:4px;accent-color:var(--accent)}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.flag{background:none;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;color:var(--muted)}
+.flag.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:20px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:24px}
+.grid button{aspect-ratio:1;max-width:100%;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted);font:500 13px/1 var(--mono);position:relative;padding:0}
+.grid button.ans{background:var(--sky-soft);color:var(--sky);border-color:var(--sky)}
+.grid button.cur{outline:2px solid var(--fg);outline-offset:1px}
+.grid button.fl::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.grid button.r{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.grid button.w{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.confirm{margin-top:16px;border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:16px;display:grid;gap:12px}
+.confirm .row{display:flex;gap:10px;flex-wrap:wrap}
+
+/* result */
+.result{padding-block:32px 16px;display:grid;gap:8px}
+.verdict{font:700 44px/1 var(--display)}
+.verdict.pass{color:var(--ok)} .verdict.fail{color:var(--bad)}
+.cats{display:grid;gap:8px;margin-block:16px}
+.cat{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px}
+.cat .track{grid-column:1/-1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.cat .fill{height:100%}
+.expl{margin-top:16px;padding:14px;border-radius:8px;background:var(--sky-soft);font-size:15px}
+.expl b{color:var(--sky)}
+.hist{display:grid;gap:0;margin-top:4px}
+.hist .row{display:grid;grid-template-columns:1fr auto auto auto;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums;align-items:center}
+.hist .row:first-child{border-top:0}
+.hist .muted{color:var(--muted)}
+.pill{font:600 12px/1 var(--body);padding:4px 8px;border-radius:99px}
+.pill.pass{background:var(--ok-soft);color:var(--ok)} .pill.fail{background:var(--bad-soft);color:var(--bad)} .pill.old{background:var(--sky-soft);color:var(--sky)}
+.stats{display:flex;gap:24px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.stats b{display:block;font:600 22px/1.1 var(--display);color:var(--fg);font-variant-numeric:tabular-nums}
+.sbars{display:grid;gap:12px}
+.sbar{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;align-items:center}
+.sbar .track{grid-column:1/-1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;position:relative}
+.sbar .fill{height:100%}
+.sbar .mark{position:absolute;top:0;bottom:0;width:2px;background:var(--fg);opacity:.5;left:75%}
+.sbar .num{font-variant-numeric:tabular-nums;color:var(--muted)}
+.tag{font:600 11px/1 var(--body);letter-spacing:.04em;text-transform:uppercase;padding:3px 6px;border-radius:4px;margin-left:6px}
+.tag.s{background:var(--ok-soft);color:var(--ok)} .tag.m{background:var(--sky-soft);color:var(--sky)} .tag.w{background:var(--bad-soft);color:var(--bad)}
+.trend{overflow-x:auto}
+.trend svg{display:block;width:100%;height:auto}
+.miss{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}
+.miss span{color:var(--muted);font-variant-numeric:tabular-nums}
+.summary{font-size:15px;max-width:65ch;margin:0}
+.disc{font-size:13px;color:var(--muted);margin-top:24px;max-width:65ch}
+@media (max-width:480px){.grid{grid-template-columns:repeat(6,1fr)}.panel{padding:18px}.qtext{font-size:20px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+// Tema følger EASAs A2-pensum (AMC1 UAS.OPEN.030(2)): meteorologi, ytelse, bakkerisiko. I tillegg repetisjon fra A1/A3.
+// Riktig svar er alltid indeks 0 i kildedata; rekkefølgen blandes ved visning.
+const M="Meteorologi", Y="Dronens ytelse", B="Bakkerisiko og tiltak", R="Regelverk og luftrom", P="Prosedyrer og menneskelige faktorer";
+const Q = [
+// ================= METEOROLOGI =================
+{c:M,q:"Hvordan endrer vindstyrken seg normalt fra bakken og opp til 120 m?",o:["Den øker med høyden","Den avtar med høyden","Den er omtrent lik i hele intervallet","Den øker bare i skyet vær"],e:"Friksjon mot terreng og bygninger bremser vinden nær bakken. Det kan være nesten vindstille ved takeoff og betydelig mer vind i 100 m høyde."},
+{c:M,q:"Vindstyrken i værmeldinger måles normalt i hvilken høyde?",o:["Ca. 10 m over bakken","Ca. 120 m over bakken","På bakkenivå","Ca. 1000 m over havet"],e:"Standard vindmåling skjer i 10 m høyde. Der du flyr, høyere oppe, er vinden ofte sterkere enn meldingen viser."},
+{c:M,q:"I en METAR står det 27015KT. Hva betyr dette?",o:["Vind fra vest, 15 knop","Vind mot vest, 15 knop","Vind fra vest, 15 m/s","Vind fra 270°, 15 km/t"],e:"Vindretning oppgis i grader den blåser FRA (270° = vest), etterfulgt av styrken i knop (KT)."},
+{c:M,q:"I en METAR står det 24010G25KT. Hva betyr G25?",o:["Vindkast opp til 25 knop","Gjennomsnittsvind 25 knop","Vinden dreier 25 grader","Sikt 25 km"],e:"G står for gust (vindkast). Middelvind er 10 knop, med kast opp til 25 knop."},
+{c:M,q:"Hva er forskjellen på METAR og TAF?",o:["METAR er en observasjon, TAF er en prognose","METAR er en prognose, TAF er en observasjon","Begge er prognoser for ulike tidsrom","METAR gjelder vind, TAF gjelder skyer"],e:"METAR er en rutinemessig værobservasjon fra en flyplass. TAF (Terminal Aerodrome Forecast) er en værprognose for flyplassen."},
+{c:M,q:"Hva betyr CAVOK i en værrapport?",o:["Sikt minst 10 km, ingen signifikante skyer eller værfenomener","Skyer dekker hele himmelen","Flyplassen er stengt","Kraftig vind, fly med forsiktighet"],e:"Ceiling And Visibility OK: sikt 10 km eller mer, ingen skyer under 5000 ft, ingen Cb/TCU og ingen signifikant vær."},
+{c:M,q:"Hva betyr BKN i en skybeskrivelse?",o:["5–7 åttendedeler av himmelen er dekket","1–2 åttendedeler dekket","3–4 åttendedeler dekket","Hele himmelen er dekket"],e:"FEW = 1–2, SCT = 3–4, BKN = 5–7 og OVC = 8 åttendedeler (oktas)."},
+{c:M,q:"Du skal fly i le av en stor bygning i sterk vind. Hva bør du forvente?",o:["Turbulens og uforutsigbare vindkast","Stille og jevn luft","Jevn oppadgående vind","Svakere vind enn ellers og ingen endring i retning"],e:"På lesiden av bygninger, trær og åser dannes virvler (mekanisk turbulens). Dronen kan bli kastet rundt, særlig nær bakken."},
+{c:M,q:"Vinden blåser gjennom en smal passasje mellom to høye bygninger. Hva skjer typisk?",o:["Vinden øker i styrke (kanaliseringseffekt)","Vinden stopper helt","Vinden blir varmere","Vinden snur 180 grader"],e:"Når lufta presses gjennom et trangt område, øker hastigheten. Dronen kan møte mye sterkere vind enn på åpen plass."},
+{c:M,q:"Hva slags luft kan du forvente på lesiden av en ås eller et fjell i sterk vind?",o:["Nedvind og rotorturbulens","Jevn oppvind","Vindstille","Tåke uten turbulens"],e:"Lufta strømmer ned på lesiden og danner virvler (rotor). En drone kan bli presset ned mot terrenget."},
+{c:M,q:"Hva er vindskjær?",o:["Rask endring i vindretning eller -styrke over kort avstand","Vind som bare blåser horisontalt","Vind over 20 m/s","Vind som skjærer gjennom skyer"],e:"Vindskjær kan oppstå ved fronter, inversjoner, bygninger og terreng. Dronen kan plutselig miste eller få fart og høyde."},
+{c:M,q:"Når dannes tåke?",o:["Når lufttemperaturen synker til duggpunktet","Når duggpunktet er langt under lufttemperaturen","Når lufttrykket stiger raskt","Når vinden øker over 10 m/s"],e:"Når temperatur og duggpunkt blir like, er lufta mettet og vanndamp kondenserer til dråper."},
+{c:M,q:"En METAR viser temperatur/duggpunkt 08/07. Hva bør du være oppmerksom på?",o:["Fare for tåke eller lavt skydekke","Fare for termikk","Fare for tordenvær","Ingenting spesielt"],e:"Bare 1 grad forskjell mellom temperatur og duggpunkt betyr nesten mettet luft. Hvis temperaturen synker litt, kan tåke dannes raskt."},
+{c:M,q:"Under hvilke forhold er risikoen for ising på propellene størst?",o:["Synlig fuktighet og temperatur rundt eller under 0 °C","Klarvær og −20 °C","Tørr luft og +5 °C","Sterk sol og lett bris"],e:"Ising krever underkjølt vann: tåke, yr eller skyer rundt 0 °C og kaldere. Is på propellene reduserer løft og gir vibrasjoner."},
+{c:M,q:"Hva skjer med lufttettheten når temperaturen øker?",o:["Den avtar, og dronen får mindre løft","Den øker, og dronen får mer løft","Den er uendret","Den avtar, men ytelsen påvirkes ikke"],e:"Varm luft er tynnere. Propellene må jobbe hardere for samme løft, som gir høyere strømforbruk og kortere flytid."},
+{c:M,q:"Omtrent hvor mye synker temperaturen per 100 m i standardatmosfæren?",o:["0,65 °C","2 °C","0,1 °C","6,5 °C"],e:"Standard temperaturfall er 6,5 °C per 1000 m, altså 0,65 °C per 100 m (ca. 2 °C per 1000 ft)."},
+{c:M,q:"Det er 15 °C ved bakken. Hva er omtrent temperaturen i 120 m høyde i standardatmosfæren?",o:["Ca. 14 °C","Ca. 7 °C","Ca. 17 °C","Ca. 12 °C"],e:"0,65 °C per 100 m gir ca. 0,8 °C lavere i 120 m: 15 − 0,8 ≈ 14,2 °C."},
+{c:M,q:"Hva er en temperaturinversjon?",o:["Et lag der temperaturen øker med høyden","Et lag der temperaturen synker raskere enn normalt","Når det er kaldere om dagen enn om natten","Når vinden snur retning"],e:"I en inversjon ligger varmere luft over kaldere. Det gir stabil luft, ofte dis, tåke eller smog under, og mulig vindskjær i overgangen."},
+{c:M,q:"Hvordan blåser sjøbrisen på en solrik sommerdag?",o:["Fra sjøen inn mot land","Fra land ut mot sjøen","Parallelt med kysten","Den oppstår bare om natten"],e:"Land varmes raskere enn sjø om dagen. Varm luft stiger over land, og kjøligere luft trekkes inn fra sjøen. Om natten snur det ofte (landbris)."},
+{c:M,q:"Hva er en fallvind (katabatisk vind)?",o:["Kald, tung luft som renner ned en fjellside, ofte om natten","Varm luft som stiger opp en fjellside om dagen","Vind rundt et lavtrykk","Vind fra sjøen mot land"],e:"Luft som avkjøles mot bakken om natten blir tyngre og renner ned dalsider. Den kan være kraftig i fjordstrøk."},
+{c:M,q:"Hva kjennetegner en cumulonimbus-sky (Cb)?",o:["Tordenvær, kraftig turbulens og kraftige vindkast","Stabilt vær og god sikt","Tynt høyt skydekke uten nedbør","Morgentåke som letter før lunsj"],e:"Cb er tordenskyer med kraftige opp- og nedvinder, byger, hagl og lyn. Utløpsvinden kan nå langt fra skyen."},
+{c:M,q:"Hva slags vær er typisk når en kaldfront passerer?",o:["Byger, vindkast og vindskifte","Vedvarende duskregn i mange timer","Stabilt og vindstille","Morgentåke"],e:"Kaldfronter gir ofte kraftige byger, mulig torden, vindkast og en tydelig vindskifte. Etterpå klarner det gjerne opp."},
+{c:M,q:"Hva slags vær er typisk før og under en varmfront?",o:["Gradvis lavere skydekke og langvarig nedbør","Korte, kraftige byger og torden","Klarvær","Kraftig termikk"],e:"Varmfronter gir et senkende, sammenhengende skydekke og jevn nedbør over lang tid, ofte med dårlig sikt."},
+{c:M,q:"Hvordan er været vanligvis i et høytrykk?",o:["Stabilt, lite vind og lite nedbør","Ustabilt med mye vind","Kraftige byger","Tordenvær"],e:"Synkende luft i et høytrykk gir stabilt vær. Om vinteren kan det gi tåke og inversjon."},
+{c:M,q:"Hvilken vei sirkulerer vinden rundt et lavtrykk på den nordlige halvkule?",o:["Mot klokka","Med klokka","Rett inn mot sentrum","Den sirkulerer ikke"],e:"Rundt lavtrykk går vinden mot klokka (og litt innover). Rundt høytrykk går den med klokka."},
+{c:M,q:"En sommerdag med sterk sol flyr du over en stor asfaltert parkeringsplass. Hva er mest sannsynlig?",o:["Termisk turbulens og oppvind","Helt rolig luft","Tåkedannelse","Ising"],e:"Mørke flater varmes mer enn omgivelsene og gir stigende varmluft (termikk). Det gir ujevn luft midt på dagen."},
+{c:M,q:"Værmeldingen gir vind 20 knop. Omtrent hvor mye er det i m/s?",o:["Ca. 10 m/s","Ca. 20 m/s","Ca. 37 m/s","Ca. 5 m/s"],e:"1 knop ≈ 0,514 m/s. 20 × 0,514 ≈ 10,3 m/s. Tommelfingerregel: del knop på 2."},
+{c:M,q:"Hvorfor bør du være ekstra oppmerksom på batteriet når det er kaldt ute?",o:["Kulde reduserer tilgjengelig kapasitet og kan gi brått spenningsfall","Kulde øker kapasiteten","Kulde gjør at batteriet lader seg selv","Kulde påvirker bare kameraet"],e:"Litiumbatterier har høyere indre motstand i kulde. Spenningen kan falle brått under belastning. Hold batteriene varme og land med god margin."},
+
+// ================= DRONENS YTELSE =================
+{c:Y,q:"Hva står MTOM for?",o:["Maksimal startmasse, inkludert nyttelast og batteri","Dronens masse uten batteri","Maksimal masse på nyttelasten","Minimum startmasse"],e:"MTOM (Maximum Take-Off Mass) er den største massen dronen er konstruert for å fly med, inkludert batteri og alt montert utstyr."},
+{c:Y,q:"Du flyr ut med medvind og skal tilbake mot vinden. Hva bør du ta hensyn til?",o:["Returen tar lengre tid og bruker mer batteri","Returen går raskere","Vinden påvirker ikke batteriforbruket","Du bør fly lavere ut og høyere hjem"],e:"Med motvind blir hastigheten over bakken lavere. Planlegg slik at du har nok batteri til å komme hjem mot vinden."},
+{c:Y,q:"Dronen har maks hastighet 15 m/s. Vinden er 8 m/s rett imot. Hvor lang tid tar det å fly 700 m hjem?",o:["100 sekunder","47 sekunder","30 sekunder","88 sekunder"],e:"Hastighet over bakken = 15 − 8 = 7 m/s. Tid = 700 m / 7 m/s = 100 s."},
+{c:Y,q:"Dronen flyr 12 m/s med 6 m/s medvind. Hvor lang tid tar 900 m?",o:["50 sekunder","75 sekunder","150 sekunder","45 sekunder"],e:"Hastighet over bakken = 12 + 6 = 18 m/s. 900 / 18 = 50 s."},
+{c:Y,q:"Dronen stiger med 5 m/s. Hvor lang tid tar det å nå 120 m?",o:["24 sekunder","12 sekunder","60 sekunder","40 sekunder"],e:"120 m / 5 m/s = 24 s."},
+{c:Y,q:"Et batteri på 5000 mAh gir i snitt 20 A under flyging. Omtrent hvor lang teoretisk flytid gir det?",o:["15 minutter","25 minutter","4 minutter","40 minutter"],e:"5000 mAh = 5 Ah. 5 Ah / 20 A = 0,25 timer = 15 minutter. I praksis lander du før batteriet er tomt."},
+{c:Y,q:"Produsenten oppgir 30 minutters flytid. Hvordan bør du planlegge?",o:["Med god margin, fordi vind, kulde og nyttelast gir kortere reell flytid","Fly i 30 minutter","Fly til dronen varsler kritisk batteri","Fly i 35 minutter, fordi tallene er forsiktige"],e:"Oppgitt flytid er målt under ideelle forhold. Land med reserve, for eksempel 20–30 % igjen."},
+{c:Y,q:"Hvordan påvirker økt nyttelast en multirotor?",o:["Kortere flytid og redusert margin for manøvrering","Lengre flytid","Bedre stabilitet i vind uten ulemper","Ingen påvirkning så lenge den er under MTOM"],e:"Mer masse krever mer skyvekraft og gir høyere strømforbruk. Det blir mindre reservekraft igjen til å motstå vindkast."},
+{c:Y,q:"Du monterer en nyttelast litt ut til siden på dronen. Hva er den viktigste konsekvensen?",o:["Tyngdepunktet forskyves, og motorene må jobbe ujevnt for å holde dronen stabil","Dronen blir raskere","Ingen konsekvens hvis total masse er under MTOM","Kompasset slutter å virke"],e:"Tyngdepunkt utenfor senter gjør at noen motorer må jobbe hardere. Det gir kortere flytid, dårligere kontroll og mindre reserve."},
+{c:Y,q:"Hvorfor må nyttelast være godt festet?",o:["Løs last kan forskyve tyngdepunktet eller falle av og skade noen","Det er bare for å beskytte lasten","For å redusere luftmotstand","Det har ingen betydning for flygingen"],e:"En last som flytter seg, endrer balansen under flyging. En last som faller av, er en fare for folk på bakken."},
+{c:Y,q:"Hva skjer hvis tyngdepunktet ligger utenfor produsentens grenser?",o:["Dronen kan bli ustabil og vanskelig å kontrollere","Dronen blir mer stabil","Dronen flyr lenger","Det påvirker bare landingen"],e:"Flight controlleren kan bare kompensere innenfor visse grenser. Utenfor dem kan dronen oscillere, drive eller miste kontrollen."},
+{c:Y,q:"Hva er 'vortex ring state' for en multirotor?",o:["Dronen synker raskt ned i sin egen nedvask og mister løft","Dronen stiger ukontrollert i termikk","Propellene ises ned","GNSS-signalet forsvinner"],e:"Ved rask vertikal nedstigning havner propellene i sin egen turbulente luftstrøm. Unngå det ved å sige saktere ned eller med litt fremoverfart."},
+{c:Y,q:"Hva er bakkeeffekt for en multirotor?",o:["Ekstra løft og ujevn luft når dronen er svært nær bakken","Tap av GNSS nær bakken","At dronen trekkes mot bakken","Økt batteriforbruk i stor høyde"],e:"Nedvasken treffer bakken og gir en luftpute. Dronen kan 'flyte' eller bli urolig rett før landing."},
+{c:Y,q:"Hvordan snur (gir) en multirotor rundt sin egen akse?",o:["Ved å endre turtallet mellom propeller som roterer med og mot klokka","Ved å vippe alle propellene","Med et eget ror","Med halerotor"],e:"Propellene roterer parvis motsatt vei. Når ett par går raskere enn det andre, oppstår et dreiemoment som roterer dronen."},
+{c:Y,q:"Hva er oppgaven til halerotoren på et helikopter med én hovedrotor?",o:["Å motvirke dreiemomentet fra hovedrotoren og styre retningen","Å gi ekstra løft","Å kjøle motoren","Å øke farten fremover"],e:"Uten halerotor ville skroget rotert motsatt vei av hovedrotoren. Halerotoren brukes også til å styre retning."},
+{c:Y,q:"Hva er en viktig forskjell mellom fastvinget drone og multirotor?",o:["Fastvinget trenger fart gjennom lufta for å ha løft, multirotor kan sveve","Multirotor trenger lengre startbane","Fastvinget kan sveve stille","Multirotor har alltid lengre flytid"],e:"En fastvinget drone får løft fra vingene og må holde fart over stallingshastigheten. En multirotor får løft direkte fra propellene."},
+{c:Y,q:"Hva skjer når en fastvinget drone staller?",o:["Angrepsvinkelen blir for stor og vingen mister løft","Motoren stopper","Dronen går over i sveving","GNSS-signalet forsvinner"],e:"Når angrepsvinkelen overstiger den kritiske vinkelen, slipper luftstrømmen vingen og løftet faller brått."},
+{c:Y,q:"Hvorfor bør en fastvinget drone ta av mot vinden?",o:["Den trenger lavere fart over bakken for å oppnå løft","Den bruker mer batteri","Det gir bedre GNSS-dekning","Det har ingen betydning"],e:"Løft avhenger av fart gjennom lufta. Motvind gir mer luftfart ved lav bakkefart, så avgangen blir kortere og tryggere."},
+{c:Y,q:"Hva menes med dronens 'flight envelope'?",o:["Grensene for fart, høyde, vind, temperatur og masse som dronen er laget for","Området du har lov til å fly i","Hjempunktet","Beskyttelsesbøylen rundt propellene"],e:"Utenfor produsentens grenser er ytelse og kontroll ikke garantert. Sjekk bruksanvisningen for maks vind, temperatur og last."},
+{c:Y,q:"Du skal fly på et fjell 1500 m over havet en varm dag. Hva må du forvente?",o:["Redusert ytelse fordi lufta er tynnere","Bedre ytelse fordi det er mindre luftmotstand","Ingen forskjell","Lengre flytid"],e:"Høyde over havet og varme gir lav lufttetthet. Propellene får mindre løft, og motorene må jobbe hardere."},
+{c:Y,q:"Hva er den kinetiske energien til en drone på 2 kg i 10 m/s?",o:["100 J","20 J","200 J","50 J"],e:"E = ½ · m · v² = 0,5 · 2 · 10² = 100 J."},
+{c:Y,q:"Du dobler hastigheten til dronen. Hva skjer med den kinetiske energien?",o:["Den blir fire ganger så stor","Den dobles","Den er uendret","Den halveres"],e:"Energien øker med kvadratet av farten. Dobbel fart gir fire ganger så mye energi ved et sammenstøt."},
+{c:Y,q:"Dronen mister GNSS-signal og går over i ATTI-modus. Hva skjer typisk?",o:["Den holder høyden, men driver med vinden","Den lander umiddelbart","Den flyr automatisk hjem","Den holder posisjonen perfekt"],e:"I ATTI-modus holder dronen normalt høyden (barometer), men har ingen posisjonslåsing. Du må styre manuelt."},
+{c:Y,q:"Høyden som vises i appen er fra barometer, relativt til startpunktet. Du flyr ut over en dal. Hva er faren?",o:["Du kan være mer enn 120 m over bakken selv om appen viser mindre","Appen viser feil himmelretning","Dronen stiger automatisk","Det er ingen fare"],e:"Høyden måles fra takeoff-punktet, ikke fra bakken under dronen. Over en dal eller skråning kan reell høyde over bakken bli for stor."},
+{c:Y,q:"Hva gjør en typisk drone som standard hvis radiolinken til kontrolleren forsvinner?",o:["Utfører den forhåndsinnstilte failsafe-handlingen, ofte Return to Home","Lander alltid rett ned","Fortsetter i samme retning","Slår av motorene"],e:"Failsafe kan settes til RTH, sveve eller lande. Sjekk og tilpass innstillingen før hver flyging."},
+{c:Y,q:"Hva bør du sette RTH-høyden (Return to Home) til?",o:["Høyere enn hindringene mellom dronen og hjempunktet","Så lavt som mulig for å spare batteri","Alltid 120 m uansett område","Samme høyde som takeoff"],e:"Ved automatisk retur flyr dronen ofte rett linje hjem. RTH-høyden må klarere trær, bygninger og master, innenfor 120 m-grensen."},
+{c:Y,q:"Hvorfor bør du kalibrere kompasset langt unna armert betong, biler og stålkonstruksjoner?",o:["Metall og magnetfelt forstyrrer kompasset og gir feil retning","Metall blokkerer radiosignalet","Det påvirker bare kameraet","Det har ingen betydning"],e:"Et forstyrret kompass kan gi feil kurs, sirklende bevegelser eller at dronen flyr av gårde."},
+{c:Y,q:"Du ser at et litiumbatteri har svulmet opp. Hva gjør du?",o:["Tar det ut av bruk og leverer det som farlig avfall","Bruker det én gang til og følger med","Lader det helt opp for å balansere cellene","Stikker hull for å slippe ut gassen"],e:"Et oppsvulmet batteri er skadet og kan ta fyr. Oppbevar det brannsikkert og lever det til godkjent mottak."},
+{c:Y,q:"Omtrent hvilken spenning per celle anbefales for lagring av Li-Po-batterier?",o:["Ca. 3,8 V per celle","4,2 V per celle","3,0 V per celle","0 V, helt tomt"],e:"Lagring rundt 3,8 V per celle gir minst slitasje. Fulladet over tid eldrer batteriet, og helt tomt kan skade cellene permanent."},
+{c:Y,q:"En propell har et lite hakk i kanten. Hva gjør du?",o:["Bytter propellen før flyging","Flyr som normalt","Sliper hakket jevnt","Flyr, men bare i lav høyde"],e:"Skadede propeller gir ubalanse, vibrasjoner og redusert løft, og kan brekke under flyging."},
+{c:Y,q:"En quadkopter mister én motor under flyging. Hva er mest sannsynlig?",o:["Den mister kontrollen og faller","Den fortsetter uten problemer","Den lander kontrollert på tre motorer","Den flyr automatisk hjem"],e:"En quadkopter har ingen redundans. Hexa- og oktokoptre kan i noen tilfeller holde kontroll med én motor ute."},
+{c:Y,q:"Hva forteller IP-klassifiseringen (f.eks. IP45) på en drone?",o:["Hvor godt den er beskyttet mot støv og vann","Maks flyhøyde","Maks hastighet","Rekkevidden til radiosignalet"],e:"Første siffer gjelder støv/faste partikler, andre siffer vann. Uten IP-klassifisering skal du ikke fly i nedbør."},
+
+// ================= BAKKERISIKO OG TILTAK =================
+{c:B,q:"Hva er minste horisontale avstand til uinvolverte personer for en C2-drone i A2 i normal modus?",o:["30 m","5 m","50 m","150 m"],e:"I A2 skal en C2-drone holde minst 30 m horisontal avstand til uinvolverte personer. Med lavhastighetsmodus kan avstanden reduseres til 5 m."},
+{c:B,q:"Med lavhastighetsmodus aktivert kan C2-dronen fly nærmere uinvolverte personer. Hvor nærme, og hva er fartsgrensen?",o:["5 m, maks 3 m/s","10 m, maks 5 m/s","5 m, maks 10 m/s","1 m, maks 1 m/s"],e:"Lavhastighetsmodus begrenser farten til maks 3 m/s. Da kan avstanden til uinvolverte reduseres til 5 m, etter en vurdering av forholdene."},
+{c:B,q:"Hvorfor reduserer lavhastighetsmodus risikoen for personer på bakken?",o:["Lavere fart gir mindre energi ved sammenstøt og mer tid til å reagere","Den gjør dronen lettere","Den øker batterikapasiteten","Den slår på fallskjermen automatisk"],e:"Energien ved et sammenstøt øker med kvadratet av farten. Lav fart gir også piloten mer tid til å korrigere."},
+{c:B,q:"Kan du fly direkte over uinvolverte personer i A2?",o:["Nei, aldri","Ja, i lavhastighetsmodus","Ja, over 50 m høyde","Ja, hvis det er færre enn 12 personer"],e:"I A2 er det ikke lov å fly over uinvolverte personer. Du kan bare fly nær dem med avstandene regelverket krever."},
+{c:B,q:"Hvem regnes som en uinvolvert person?",o:["En som ikke deltar i operasjonen og ikke kjenner instruksene og sikkerhetstiltakene","Alle som ikke er piloten","Alle over 18 år i området","Bare personer som ikke har samtykket til filming"],e:"Involverte personer har samtykket, kjenner risikoen og har fått instrukser. Alle andre i området er uinvolverte."},
+{c:B,q:"Hva må til for at en person skal regnes som involvert?",o:["Personen har samtykket, kjenner risikoen og har fått instruksjoner","Personen står ved siden av piloten","Personen eier grunnen","Personen har selv en drone"],e:"Det holder ikke å være i nærheten. Personen må frivillig delta, forstå risikoen og vite hva de skal gjøre."},
+{c:B,q:"Hva innebærer 1:1-regelen for bakkerisiko?",o:["Horisontal avstand til uinvolverte skal minst være lik flyhøyden","Én pilot per drone","Én meter avstand per kilo","Flyhøyden skal være lik halve avstanden"],e:"Flyr du i 40 m høyde, holder du minst 40 m horisontalt fra uinvolverte. Det tar høyde for at dronen kan drive eller falle skrått ned ved feil."},
+{c:B,q:"Du flyr i 50 m høyde. Etter 1:1-regelen, hvor langt bør du minst holde deg horisontalt fra uinvolverte?",o:["50 m","30 m","25 m","5 m"],e:"Horisontal avstand minst lik høyden: 50 m høyde gir minst 50 m avstand."},
+{c:B,q:"Du flyr C2-dronen i A2 i 20 m høyde, normal modus. Hva er minste avstand til uinvolverte?",o:["30 m, fordi regelverkskravet gjelder uansett","20 m etter 1:1-regelen","5 m","10 m"],e:"Minstekravet i A2 normal modus er 30 m. 1:1-regelen kan gi større avstand når du flyr høyere, men aldri mindre enn kravet."},
+{c:B,q:"Hvilke forhold bør du vurdere når du bestemmer avstanden til uinvolverte?",o:["Vind, dronens fart og ytelse, og områdets egenskaper","Bare dronens farge","Bare batterinivået","Bare antall satellitter"],e:"Sterk vind, høy fart eller et tett område krever større avstand enn minstekravet."},
+{c:B,q:"Hva er formålet med en buffersone rundt flyområdet?",o:["Å gi rom hvis dronen driver eller svikter, slik at den ikke treffer uinvolverte","Å gi plass til tilskuere","Å markere landingsplassen","Å redusere støy"],e:"Buffersonen tar høyde for vind, reaksjonstid og feil. Størrelsen avhenger av høyde, fart, vind og dronens egenskaper."},
+{c:B,q:"Hva er forskjellen på en unormal situasjon og en nødsituasjon?",o:["Unormal: fortsatt under kontroll. Nød: tap av kontroll eller fare er nært forestående","Det er det samme","Unormal gjelder batteri, nød gjelder alt annet","Nød er mindre alvorlig"],e:"Ved en unormal situasjon (f.eks. utenfor planlagt område) gjenoppretter du normal drift. Ved nød handler det om å begrense skade."},
+{c:B,q:"Dronen er i ferd med å fly ut av kontroll mot et område med folk. Hva er riktig prioritering?",o:["Unngå å skade mennesker, selv om du mister dronen","Redde dronen for enhver pris","Aktivere RTH og vente","Slå av kontrolleren"],e:"Sikkerheten til mennesker går alltid foran utstyret. Bruk nødprosedyrene, for eksempel landing eller flyavslutning på et trygt sted."},
+{c:B,q:"Hva skjer når du aktiverer flyavslutning (flight termination) på en multirotor?",o:["Motorene stopper og dronen faller","Dronen flyr hjem","Dronen svever på stedet","Dronen lander sakte"],e:"Flyavslutning er en siste utvei. Bruk den bare der dronen kan falle uten å treffe noen."},
+{c:B,q:"Hva er en ulempe med fallskjerm på en drone?",o:["Den kan drive med vinden og lande utenfor planlagt område","Den øker energien ved sammenstøt","Den virker bare over 120 m","Den gjør dronen raskere"],e:"Fallskjerm reduserer fallhastigheten og energien, men vinden kan føre dronen langt. Ta hensyn til det i buffersonen."},
+{c:B,q:"Hva er et eksempel på et teknisk tiltak for å redusere bakkerisiko?",o:["Geofence og lavhastighetsmodus","Å informere naboene","Å sperre av området","Å bruke observatør"],e:"Tekniske tiltak er funksjoner i dronen: geofence, lavhastighetsmodus, fallskjerm, flyavslutning. Operative tiltak er prosedyrer og planlegging."},
+{c:B,q:"Hva er et operativt tiltak for å redusere bakkerisiko?",o:["Å planlegge flyruten og holde uinvolverte unna flyområdet","Å bruke en drone med fallskjerm","Å aktivere lavhastighetsmodus","Å bruke en drone med dobbel GNSS"],e:"Operative tiltak handler om hvordan du gjennomfører flygingen: rekognosering, sperring, observatører, flyrute og nødprosedyrer."},
+{c:B,q:"Hva gjør geobevissthet (geo-awareness) på en klassemerket drone?",o:["Varsler piloten om geografiske soner med restriksjoner","Hindrer alltid dronen i å fly inn i alle soner","Viser andre droner i nærheten","Måler vindstyrken"],e:"Geobevissthet laster inn sonedata og varsler piloten. Du er fortsatt selv ansvarlig for å sjekke og følge restriksjonene."},
+{c:B,q:"Hva er formålet med direkte fjernidentifikasjon (Remote ID)?",o:["At dronen og operatøren kan identifiseres under flyging","At dronen finner veien hjem","At piloten får værdata","At dronen unngår hindringer"],e:"Dronen sender blant annet operatørnummer, posisjon og høyde, slik at myndigheter og andre kan identifisere den."},
+{c:B,q:"Hvorfor bør du velge nødlandingsplasser før du tar av?",o:["For å kunne lande trygt raskt hvis noe går galt","Det er bare nødvendig i A3","For å spare batteri","For å få bedre bilder"],e:"Når noe skjer, har du lite tid. Et kjent, trygt sted uten folk gjør at du kan handle raskt."},
+{c:B,q:"Du flyr nær en trafikkert vei. Hva er den største risikoen?",o:["Sjåfører kan bli distrahert, og en drone som faller kan forårsake ulykker","Dronen mister GNSS","Asfalten gir ising","Det er ingen spesiell risiko"],e:"Hold god avstand og unngå å fly lavt over veier. Folk i biler regnes som uinvolverte."},
+{c:B,q:"Hvorfor er kraftledninger spesielt farlige å fly nær?",o:["De er vanskelige å se og kan forstyrre kompasset","De tiltrekker lyn","De gir ekstra GNSS-signal","De er bare farlige om natten"],e:"Tynne liner er vanskelige å se mot bakgrunnen, og elektromagnetiske felt kan påvirke kompasset."},
+{c:B,q:"Du flyr mellom høye bygninger i en by. Hva kan skje med GNSS-posisjonen?",o:["Signalene reflekteres og gir unøyaktig posisjon","Den blir mer nøyaktig","Den påvirkes ikke","Dronen bytter automatisk til ATTI-modus uten å si fra"],e:"Refleksjoner fra bygninger (multipath) og skjerming gir dårligere posisjon, og dronen kan drive."},
+{c:B,q:"Hva kan påvirke radiolinken mellom kontroller og drone i et boligområde?",o:["Mange Wi-Fi-nettverk og andre signaler på samme frekvens","Farge på dronen","Temperatur over 20 °C","Antall propeller"],e:"2,4 og 5,8 GHz brukes også av Wi-Fi. Mye støy kan gi redusert rekkevidde og brudd i linken."},
+{c:B,q:"Hva bør du gjøre før du tar av i et område der folk ferdes?",o:["Sørge for at start- og landingsområdet er fritt for uinvolverte","Ingenting, dronen har hindringsvarsling","Rope en advarsel etter takeoff","Bare sjekke batteriet"],e:"De fleste ulykker skjer ved start og landing. Hold området klart og ha kontroll på hvem som kommer nær."},
+{c:B,q:"Hva må du gjøre før du flyr i et område du ikke kjenner?",o:["Vurdere hindringer, folk, luftrom, restriksjoner og nødlandingsplasser","Ingenting så lenge dronen har GNSS","Bare sjekke værmeldingen","Bare sjekke at batteriet er ladet"],e:"God planlegging inkluderer luftrom, lokale restriksjoner, hindringer, hvor folk ferdes og hvor du kan lande trygt."},
+
+// ================= REGELVERK OG LUFTROM =================
+{c:R,q:"Hva er maks tillatt flyhøyde i åpen kategori?",o:["120 m over nærmeste punkt på bakken","120 m over havnivå","150 m over bakken","100 m over startpunktet"],e:"Grensen er 120 m fra nærmeste punkt på jordoverflaten. Over en skrent gjelder terrenget under dronen, ikke startpunktet."},
+{c:R,q:"Hva er maks MTOM for en drone i klasse C2?",o:["Under 4 kg","Under 900 g","Under 25 kg","Under 2 kg"],e:"C0 er under 250 g, C1 under 900 g, C2 under 4 kg og C3/C4 under 25 kg."},
+{c:R,q:"Hva er maks MTOM for en drone i klasse C1?",o:["Under 900 g","Under 250 g","Under 4 kg","Under 2 kg"],e:"C1-droner har MTOM under 900 g (eller maks 80 J ved sammenstøt). De flys i A1."},
+{c:R,q:"Hva er maks MTOM for en drone i klasse C0?",o:["Under 250 g","Under 500 g","Under 900 g","Under 100 g"],e:"C0-droner er under 250 g og kan flys i A1."},
+{c:R,q:"Hva er maks MTOM for droner i åpen kategori?",o:["Under 25 kg","Under 4 kg","Under 15 kg","Under 50 kg"],e:"Åpen kategori gjelder droner under 25 kg. Tyngre droner krever spesifikk kategori."},
+{c:R,q:"Hvilke droneklasser skal ha geobevissthet?",o:["C1, C2 og C3","Bare C2","Alle, også C0","Ingen"],e:"C1, C2 og C3 skal ha geobevissthet og direkte fjernidentifikasjon. C0 har ikke dette kravet."},
+{c:R,q:"Hvilken minsteavstand gjelder til bolig-, nærings-, industri- og rekreasjonsområder i A3?",o:["150 m","30 m","50 m","500 m"],e:"I A3 skal du holde minst 150 m horisontal avstand fra slike områder."},
+{c:R,q:"Du flyr C2-dronen din i A3. Hvilken avstand gjelder da til boligområder?",o:["150 m, som ellers i A3","30 m, fordi det er en C2","5 m i lavhastighetsmodus","Ingen avstand"],e:"Reglene følger underkategorien du flyr i. Flyr du i A3, gjelder A3-kravene selv om dronen er C2."},
+{c:R,q:"Kan du fly over folkemengder i åpen kategori?",o:["Nei, aldri","Ja, med C0-drone","Ja, med lavhastighetsmodus","Ja, over 60 m høyde"],e:"Flyging over folkemengder er ikke tillatt i noen underkategori i åpen kategori."},
+{c:R,q:"Hva betyr VLOS?",o:["Du holder dronen i direkte synsfelt uten hjelpemidler","Du flyr med videobriller","Du flyr utenfor synsvidde","Du følger dronen på skjermen"],e:"Visual Line of Sight: du skal se dronen med egne øyne (vanlige briller/linser er ok) for å holde kontroll og unngå kollisjoner."},
+{c:R,q:"Kan du fly med videobriller (FPV) i åpen kategori?",o:["Ja, hvis en observatør ved siden av deg holder visuell kontakt med dronen","Nei, aldri","Ja, uten krav","Bare over 120 m"],e:"Observatøren skal stå ved siden av deg, holde dronen i synsfeltet og varsle deg om farer."},
+{c:R,q:"Hvor skal en observatør stå i åpen kategori?",o:["Ved siden av piloten","Ved dronen","Hvor som helst med radiokontakt","Minst 100 m fra piloten"],e:"Observatøren skal være sammen med piloten slik at dere kan kommunisere direkte."},
+{c:R,q:"Et bemannet luftfartøy nærmer seg der du flyr. Hva gjør du?",o:["Viker umiddelbart, ofte ved å gå raskt ned og holde avstand","Holder høyden, flyet vil se deg","Stiger for å bli mer synlig","Fortsetter, bemannet luftfart skal vike"],e:"Droner skal alltid vike for bemannet luftfart. Helikoptre og småfly flyr ofte lavt."},
+{c:R,q:"Hvor lenge er kompetansebeviset for A2 gyldig?",o:["5 år","2 år","10 år","Livet ut"],e:"Kompetansebevis i åpen kategori (A1/A3 og A2) gjelder i 5 år fra utstedelse."},
+{c:R,q:"Hva kreves for A2-kompetansebevis, i tillegg til bestått A2-teoriprøve?",o:["Bestått A1/A3-prøve og egenerklæring om praktisk egentrening","Bare en helseattest","En praktisk flytest hos Statens vegvesen","Flysertifikat for bemannet luftfart"],e:"Du må ha A1/A3, bestå teoriprøven på trafikkstasjonen og levere egenerklæring om praktisk egentrening."},
+{c:R,q:"Du har bestått STS-eksamen. Trenger du i tillegg A2-eksamen?",o:["Nei, STS dekker kravene til A2","Ja, alltid","Ja, hvis dronen er over 900 g","Bare for å fly om natten"],e:"Luftfartstilsynet oppgir at STS-eksamen også dekker kravene til A2."},
+{c:R,q:"Skal du ha kompetansebeviset tilgjengelig når du flyr?",o:["Ja","Nei, det holder at det er registrert","Bare i A3","Bare hvis du flyr for betaling"],e:"Piloten skal kunne vise fram bevis for kompetanse under flyging, for eksempel digitalt."},
+{c:R,q:"Hvem må registrere seg som droneoperatør?",o:["Den som flyr en drone på 250 g eller mer, eller en lettere drone med kamera (unntatt leketøy)","Bare de som flyr kommersielt","Bare de som flyr i A2","Ingen i åpen kategori"],e:"Operatør-ID-en skal merkes synlig på dronen og lastes inn i Remote ID der dronen har det."},
+{c:R,q:"Kan du slippe gjenstander fra dronen i åpen kategori?",o:["Nei","Ja, hvis de veier under 250 g","Ja, i A2","Ja, over ubebodde områder"],e:"I åpen kategori er det ikke lov å slippe gjenstander eller frakte farlig gods."},
+{c:R,q:"Hva kreves når du flyr en drone i åpen kategori i mørket?",o:["Grønt blinkende lys skal være aktivert","Ingenting spesielt","Du må ha observatør","Du må fly under 30 m"],e:"Ved flyging om natten skal dronens grønne blinklys være slått på, slik at den kan ses fra bakken og lufta."},
+{c:R,q:"Du flyr nær en 110 m høy mast. Eieren ber deg inspisere toppen. Hvor høyt kan du fly?",o:["Inntil 15 m over masten, innenfor 50 m horisontalt fra den","Ikke over 120 m uansett","Så høyt du trenger","Inntil 50 m over masten"],e:"Når en hindring er høyere enn 105 m, kan du på forespørsel fra eieren fly inntil 15 m over den, innenfor 50 m horisontalt."},
+{c:R,q:"Hvor langt fra en flyplass må du holde deg i Norge uten tillatelse fra flygeledertjenesten?",o:["5 km","1 km","500 m","15 km"],e:"I Norge gjelder en sone på 5 km rundt flyplasser. Ved noen flyplasser kan du søke klarering, blant annet via Avinors app."},
+{c:R,q:"Hvor finner du midlertidige luftromsrestriksjoner, som ved en stor hendelse?",o:["I NOTAM","I værmeldingen","I dronens bruksanvisning","De publiseres ikke"],e:"Midlertidige restriksjoner kunngjøres som NOTAM. Sjekk også sonekart for faste restriksjoner før hver flyging."},
+{c:R,q:"Det pågår en redningsaksjon i nærheten. Kan du fly der?",o:["Nei, ikke uten tillatelse fra dem som leder aksjonen","Ja, hvis du holder 30 m avstand","Ja, for å hjelpe med bilder","Ja, under 50 m høyde"],e:"Droner kan komme i konflikt med redningshelikoptre og ressurser på bakken. Hold deg unna nødetatenes innsatsområder."},
+{c:R,q:"Kan du fly over et militært område?",o:["Nei, ikke uten særskilt tillatelse","Ja, under 120 m","Ja, med C2-drone","Ja, om natten"],e:"Militære områder har egne restriksjoner. Sjekk sonekartet før du flyr."},
+{c:R,q:"Du vil fly i et naturreservat. Hva må du sjekke?",o:["Verneforskriften for området, som kan forby eller begrense droneflyging","Ingenting, naturreservater har ingen luftromsregler","Bare om det er folk der","Bare vindstyrken"],e:"Mange verneområder har forbud mot motorisert ferdsel eller lavtflyging for å beskytte dyrelivet."},
+{c:R,q:"Når må du fly i spesifikk kategori i stedet for åpen kategori?",o:["Når du ikke kan oppfylle kravene i åpen kategori","Når du flyr for betaling","Når du flyr i A2","Når dronen har kamera"],e:"Kategorien avgjøres av risiko, ikke om flygingen er kommersiell. Kan du ikke holde deg innenfor åpen kategori, må du over i spesifikk kategori."},
+{c:R,q:"Hvem har ansvaret for å sjekke at dronen er i flygedyktig stand før flyging?",o:["Piloten","Produsenten","Luftfartstilsynet","Forsikringsselskapet"],e:"Operatøren har ansvar for prosedyrer og opplæring, men piloten skal sjekke drone, vær og område før hver flyging."},
+{c:R,q:"Hva må skje etter en ulykke der en person blir alvorlig skadet?",o:["Hendelsen skal rapporteres til myndighetene","Ingenting hvis dronen var under 4 kg","Bare forsikringsselskapet skal varsles","Den skal bare føres i egen logg"],e:"Alvorlige hendelser og ulykker skal rapporteres til Luftfartstilsynet."},
+
+// ================= PROSEDYRER OG MENNESKELIGE FAKTORER =================
+{c:P,q:"Dronen flyr mot deg med nesen pekende mot deg. Du gir stikkeutslag til høyre. Hva skjer?",o:["Dronen beveger seg til din venstre","Dronen beveger seg til din høyre","Dronen stiger","Dronen roterer"],e:"Styringen er relativ til dronens nese. Når den peker mot deg, blir venstre og høyre speilvendt sett fra ditt ståsted."},
+{c:P,q:"Hvorfor er det vanskelig å bedømme avstand til en drone på lang avstand?",o:["Den er liten og har få referanser, så dybdesynet blir unøyaktig","Øynene blir slitne av skjermen","Dronen endrer farge","Det er ikke vanskelig"],e:"Små objekter mot himmelen gir få dybdereferanser. Det er vanskelig å vite om dronen er nær en hindring eller langt bak den."},
+{c:P,q:"Du mister synet av dronen et øyeblikk. Hva gjør du?",o:["Stopper dronen og bruker telemetrien til å få den trygt tilbake i synsfeltet","Fortsetter oppdraget","Slår av motorene","Stiger til 120 m"],e:"VLOS er et krav. Stans, orienter deg med kart og kamera, og før dronen tilbake dit du ser den, eller bruk RTH."},
+{c:P,q:"Sola står lavt bak dronen. Hva bør du gjøre?",o:["Plassere deg slik at du slipper å se mot sola","Fly som vanlig","Bare se på skjermen","Fly høyere"],e:"Blending gjør at du mister dronen av syne. Planlegg posisjon og flyretning etter sola."},
+{c:P,q:"Hva er hensikten med en sjekkliste før flyging?",o:["Å sikre at viktige punkter ikke glemmes, uavhengig av stress og rutine","Bare å oppfylle byråkratiske krav","Å erstatte opplæring","Den trengs bare for nye piloter"],e:"Sjekklister reduserer menneskelige feil. Selv erfarne piloter glemmer ting når de er stresset, trøtte eller har det travelt."},
+{c:P,q:"Hvorfor bør du vente til hjempunktet er registrert før du tar av?",o:["Så dronen vet hvor den skal returnere ved RTH","For å varme opp motorene","For å spare batteri","Det har ingen betydning"],e:"Uten registrert hjempunkt kan RTH føre dronen til feil sted, eller ikke fungere i det hele tatt."},
+{c:P,q:"Hva menes med selvtilfredshet (complacency) hos en erfaren pilot?",o:["Rutine fører til at du hopper over sjekker og undervurderer risiko","Du blir for forsiktig","Du flyr for lavt","Du følger sjekklista for nøye"],e:"Når ting alltid har gått bra, er det lett å slurve. Bruk sjekklister hver gang."},
+{c:P,q:"Du har for mange oppgaver samtidig under flyging. Hva kalles dette, og hva er et godt tiltak?",o:["Oppgavemetning. Bruk en observatør eller forenkle operasjonen","Situasjonsforståelse. Fly raskere","Selvtilfredshet. Fly lenger","Det er normalt og krever ingen tiltak"],e:"Ved høy arbeidsbelastning faller ytelsen. Fordel oppgaver, forenkle flygingen eller avbryt."},
+{c:P,q:"Hva betyr situasjonsforståelse for en dronepilot?",o:["Å vite hvor dronen er, hva som skjer rundt og hva som kan skje","Å kjenne regelverket utenat","Å fly uten sjekklister","Å bare følge med på skjermen"],e:"God situasjonsforståelse betyr oversikt over drone, luftrom, folk, vær og batteri gjennom hele flygingen."},
+{c:P,q:"Hvilken av disse påvirker din evne som pilot mest negativt?",o:["Tretthet, stress og alkohol","En varm jakke","Solbriller","Å ha med observatør"],e:"Tretthet, stress, sykdom, medisiner og alkohol reduserer vurderingsevne og reaksjonstid. Du skal ikke fly hvis du ikke er skikket."},
+{c:P,q:"Du har tatt en medisin som kan gi døsighet. Hva gjør du?",o:["Lar være å fly","Flyr, men kortere","Flyr med observatør","Flyr bare i lavhastighetsmodus"],e:"Piloten skal ikke fly når evnen er redusert av medisiner, alkohol, tretthet eller sykdom."},
+{c:P,q:"Det er kaldt og du flyr lenge uten hansker. Hva er risikoen?",o:["Nedsatt finmotorikk gir dårligere kontroll","Batteriet varmes opp","Ingen risiko","Kontrolleren slutter å virke"],e:"Kalde fingre gir unøyaktige stikkebevegelser og tregere reaksjon. Bruk hansker som gir god følelse."},
+{c:P,q:"Hva er hovedrollen til en observatør?",o:["Å hjelpe piloten med å holde oversikt over luftrom og omgivelser","Å styre dronen når piloten er sliten","Å filme dronen","Å holde folk underholdt"],e:"Observatøren skanner luftrommet og bakken og varsler piloten om farer."},
+{c:P,q:"Hva bør du gjøre med observatøren før flyging?",o:["Gi en brifing om oppdraget, rollefordeling og nødprosedyrer","Ingenting, observatøren finner ut av det","Gi observatøren kontrolleren","Sende observatøren til landingsstedet"],e:"Alle som deltar skal vite hva som skal skje, hvem som gjør hva og hvordan dere kommuniserer ved et problem."},
+{c:P,q:"Hva bør du gjøre etter flyging?",o:["Sjekke dronen for skader og føre logg","Pakke ned med en gang","Lade batteriene helt opp for lagring","Ingenting"],e:"Etter-flyging-sjekk og logg fanger opp skader og feil før neste flyging."},
+{c:P,q:"Du tar bilder av personer som kan identifiseres. Hvilket regelverk må du i tillegg ta hensyn til?",o:["Personvernregelverket (GDPR)","Vegtrafikkloven","Arbeidsmiljøloven","Ingen, luftfartsregelverket dekker alt"],e:"Opptak av identifiserbare personer er behandling av personopplysninger. Du må ha lovlig grunnlag og respektere privatlivet."},
+{c:P,q:"Hvor mye bør du se på skjermen i stedet for dronen når du flyr VLOS?",o:["Bare korte blikk, hovedfokus skal være på dronen","Hele tiden","Halvparten av tiden","Aldri"],e:"Korte blikk på telemetri er ok, men du skal holde visuell kontakt med dronen for å se hindringer og andre luftfartøy."},
+];
+
+const N=30, PASS=23, SECS=60*60;
+// Fordeling per prøve (ikke offisiell): vekt på A2-pensum, resten repetisjon
+const MIX={[M]:7,[Y]:7,[B]:7,[R]:5,[P]:4};
+const app=document.getElementById('app');
+let S=null, tick=null, HIST=null, histErr=false, dbRef=null, noId=false;
+// Resultatene lagres i nettleseren (localStorage) på brukerens egen enhet. Ingen server, ingen innlogging.
+const LS_KEY='a2-droneeksamen-forsok';
+function lsRead(){try{const v=JSON.parse(localStorage.getItem(LS_KEY));return Array.isArray(v)?v:[]}catch(e){return []}}
+function lsWrite(a){localStorage.setItem(LS_KEY,JSON.stringify(a))}
+function loadHist(){HIST=lsRead().sort((a,b)=>b.ts-a.ts)}
+dbRef={add(d){try{const a=lsRead();a.push(d);lsWrite(a);loadHist();renderHist();return Promise.resolve()}catch(e){return Promise.reject(e)}}};
+try{localStorage.setItem(LS_KEY+'-test','1');localStorage.removeItem(LS_KEY+'-test');loadHist()}catch(e){dbRef=null;noId=true}
+function catStats(){
+  const agg={};cats.forEach(c=>agg[c]={r:0,t:0});
+  (HIST||[]).filter(h=>!h.summary&&h.cats).forEach(h=>{for(const [c,v] of Object.entries(h.cats)){if(agg[c]){agg[c].r+=v.r;agg[c].t+=v.t}}});
+  return agg;
+}
+function renderStats(){
+  const el=document.getElementById('stats'); if(!el) return;
+  if(!dbRef){el.innerHTML=noId?'<p>Nettleseren din tillater ikke lagring, så statistikk er ikke tilgjengelig.</p>':'<p>Henter statistikk …</p>';return}
+  if(!HIST){el.innerHTML='<p>Henter statistikk …</p>';return}
+  const exams=HIST.filter(h=>!h.summary&&h.mode!=='practice').slice().sort((a,b)=>a.ts-b.ts);
+  const agg=catStats(), withData=cats.filter(c=>agg[c].t>0);
+  if(!withData.length){el.innerHTML='<p>Ingen data ennå. Statistikken bygges opp fra prøveeksamener og temaøving du gjennomfører herfra.</p>';return}
+  const pct=c=>agg[c].r/agg[c].t;
+  const level=p=>p>=.85?['s','Sterk','--ok']:p>=.75?['m','OK','--sky']:['w','Svak','--bad'];
+  const sorted=withData.slice().sort((a,b)=>pct(b)-pct(a));
+  const best=sorted[0], worst=sorted[sorted.length-1];
+  let summary='';
+  if(sorted.length>1&&pct(best)!==pct(worst)) summary=`Sterkest på <b>${esc(best.toLowerCase())}</b> (${Math.round(pct(best)*100)} %). Mest å hente på <b>${esc(worst.toLowerCase())}</b> (${Math.round(pct(worst)*100)} %).`;
+  const bars=cats.map(c=>{
+    const a=agg[c]; if(!a.t) return `<div class="sbar"><span>${esc(c)}</span><span class="num">ingen data</span><div class="track"><div class="mark"></div></div></div>`;
+    const p=pct(c), [cl,lb,col]=level(p);
+    return `<div class="sbar"><span>${esc(c)}<span class="tag ${cl}">${lb}</span></span><span class="num">${Math.round(p*100)} % · ${a.r}/${a.t}</span><div class="track"><div class="fill" style="width:${p*100}%;background:var(${col})"></div><div class="mark" title="75 %"></div></div></div>`;
+  }).join('');
+  // trend
+  let trend='';
+  if(exams.length>=2){
+    const W=320,H=120,pl=26,pr=8,pt=10,pb=18, ys=v=>pt+(30-v)/15*(H-pt-pb)*1, lo=15;
+    const y=v=>pt+(30-Math.max(v,lo))/(30-lo)*(H-pt-pb), x=i=>pl+i*(W-pl-pr)/(exams.length-1);
+    const pts=exams.map((h,i)=>`${x(i).toFixed(1)},${y(h.right).toFixed(1)}`).join(' ');
+    trend=`<h3 style="margin-top:20px">Poeng per prøveeksamen</h3><div class="trend"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Poeng over tid">
+      ${[15,20,25,30].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${v}</text>`).join('')}
+      <line x1="${pl}" x2="${W-pr}" y1="${y(PASS)}" y2="${y(PASS)}" stroke="var(--bad)" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="${W-pr}" y="${y(PASS)-4}" text-anchor="end" font-size="10" fill="var(--bad)">krav ${PASS}</text>
+      <polyline points="${pts}" fill="none" stroke="var(--sky)" stroke-width="2"/>
+      ${exams.map((h,i)=>`<circle cx="${x(i)}" cy="${y(h.right)}" r="${i===exams.length-1?4:2.5}" fill="${i===exams.length-1?'var(--accent)':'var(--sky)'}"/>`).join('')}
+    </svg></div>`;
+  }
+  // most missed
+  const miss={};
+  HIST.filter(h=>Array.isArray(h.wrong)).forEach(h=>h.wrong.forEach(q=>miss[q]=(miss[q]||0)+1));
+  const top=Object.entries(miss).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const missHtml=top.length?`<h3 style="margin-top:20px">Oftest feil</h3><ol class="miss">${top.map(([q,n])=>`<li>${esc(q)} <span>(${n}×)</span></li>`).join('')}</ol>`:'';
+  el.innerHTML=`${summary?`<p class="summary">${summary}</p>`:''}<div class="sbars">${bars}</div><div class="legend"><span>Strek = 75 %, bestått-nivå</span><span>Sterk ≥ 85 % · OK 75–85 % · Svak &lt; 75 %</span></div>${trend}${missHtml}`;
+}
+function renderHist(){
+  renderStats();
+  const c=document.getElementById('clr');
+  if(c){
+    if(!dbRef||!HIST||!HIST.length){c.innerHTML=''}
+    else if(S&&S.ask){c.innerHTML='<div class="confirm"><div>Slette alle lagrede forsøk på denne enheten?</div><div class="row"><button class="btn" id="clrYes">Slett</button><button class="btn ghost" id="clrNo">Avbryt</button></div></div>';
+      document.getElementById('clrYes').onclick=()=>{try{localStorage.removeItem(LS_KEY)}catch(e){}S.ask=false;loadHist();renderHist()};
+      document.getElementById('clrNo').onclick=()=>{S.ask=false;renderHist()}}
+    else{c.innerHTML='<button class="btn ghost" id="clrBtn">Slett historikk</button>';document.getElementById('clrBtn').onclick=()=>{S=S||{};S.ask=true;renderHist()}}
+  }
+  const el=document.getElementById('hist'); if(!el) return;
+  if(!dbRef){el.innerHTML=noId?'<p>Nettleseren din tillater ikke lagring (for eksempel i privat modus). Du kan fortsatt ta prøven.</p>':'<p>Henter historikk …</p>';return}
+  if(histErr){el.innerHTML='<p>Kunne ikke hente historikk. Prøv å laste siden på nytt.</p>';return}
+  if(!HIST){el.innerHTML='<p>Henter historikk …</p>';return}
+  const real=HIST.filter(h=>!h.summary&&h.mode!=='practice');
+  const shown=HIST.filter(h=>h.mode!=='practice');
+  if(!shown.length){el.innerHTML='<p>Ingen lagrede forsøk ennå. Resultat og tid lagres når du leverer en prøveeksamen.</p>';return}
+  const avg=real.length?(real.reduce((a,h)=>a+h.right,0)/real.length):null;
+  const avgT=real.length?Math.round(real.reduce((a,h)=>a+h.secs,0)/real.length):null;
+  const passN=real.filter(h=>h.right>=PASS).length;
+  const d=ts=>new Date(ts).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  el.innerHTML=(real.length?`<div class="stats"><div><b>${real.length}</b>forsøk</div><div><b>${avg.toFixed(1)}</b>snitt riktige</div><div><b>${passN}/${real.length}</b>bestått</div><div><b>${fmt(avgT)}</b>snitt tid</div></div>`:'')+
+  `<div class="hist">${shown.slice(0,12).map(h=>h.summary
+    ?`<div class="row"><span class="muted">${esc(h.note||'Tidligere forsøk')}</span><span>${h.rightMin}–${h.rightMax}/${h.total}</span><span class="muted">${fmt(h.secsMin)}–${fmt(h.secsMax)}</span><span class="pill old">Før lagring</span></div>`
+    :`<div class="row"><span class="muted">${d(h.ts)}</span><span>${h.right}/${h.total}</span><span class="muted">${fmt(h.secs)}</span><span class="pill ${h.right>=PASS?'pass':'fail'}">${h.right>=PASS?'Bestått':'Ikke bestått'}</span></div>`).join('')}</div>`;
+}
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function prep(x){const idx=shuffle([0,1,2,3]);return {c:x.c,q:x.q,e:x.e,o:idx.map(i=>x.o[i]),a:idx.indexOf(0)}}
+function buildExam(){
+  let out=[];
+  for(const [c,n] of Object.entries(MIX)) out=out.concat(shuffle(Q.filter(x=>x.c===c)).slice(0,n));
+  return shuffle(out).map(prep);
+}
+const esc=s=>s.replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const cats=[M,Y,B,R,P];
+
+function startView(){
+  clearInterval(tick);
+  app.innerHTML=`
+  <div class="hero">
+    <div class="eyebrow">Øveprøve · Trafikkstasjonen</div>
+    <h1>Droneeksamen <span>A2</span></h1>
+  </div>
+  <div class="facts">
+    <div><b>${N}</b><small>spørsmål</small></div>
+    <div><b>60</b><small>minutter</small></div>
+    <div><b>${PASS}</b><small>riktige for bestått</small></div>
+  </div>
+  <div class="panel start-body">
+    <h2>Prøveeksamen</h2>
+    <p>${N} spørsmål trekkes fra ${Q.length} oppgaver, fordelt på alle tema. Svaralternativene blandes. Fasit og forklaring kommer etter levering.</p>
+    <div><button class="btn" id="go">Start prøveeksamen</button></div>
+  </div>
+  <div class="panel start-body" style="margin-top:16px">
+    <h2>Øv på tema</h2>
+    <p>Alle spørsmål i temaet, uten tidsgrense. Du ser svaret og forklaringen med en gang.</p>
+    <div class="topics">${cats.map((c,k)=>`<button class="btn ghost" data-c="${k}">${esc(c)} <small>${Q.filter(x=>x.c===c).length}</small></button>`).join('')}</div>
+  </div>
+  <div class="panel start-body" style="margin-top:16px">
+    <h2>Statistikk</h2>
+    <p>Resultatene lagres bare i denne nettleseren på denne enheten. Ingen andre kan se dem.</p>
+    <div id="stats"></div>
+  </div>
+  <div class="panel start-body" style="margin-top:16px">
+    <h2>Dine forsøk</h2>
+    <div id="hist"></div>
+    <div id="clr"></div>
+  </div>
+  <p class="disc">Uoffisiell øveprøve. Spørsmålene er laget etter EASAs pensum for A2 og Luftfartstilsynets regler, og er ikke hentet fra Statens vegvesens oppgavebank. Temafordelingen i prøveeksamen er ikke offisiell. Sjekk alltid gjeldende regler hos Luftfartstilsynet.</p>`;
+  renderHist();
+  document.getElementById('go').onclick=()=>{
+    S={mode:'exam',qs:buildExam(),i:0,left:SECS,done:false,confirm:false};
+    S.ans=Array(S.qs.length).fill(null);S.fl=Array(S.qs.length).fill(false);
+    tick=setInterval(()=>{S.left--; if(S.left<=0){finish()} else updTimer()},1000);
+    quizView();
+  };
+  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
+    const c=cats[+b.dataset.c];
+    S={mode:'practice',cat:c,qs:shuffle(Q.filter(x=>x.c===c)).map(prep),i:0,done:false};
+    S.ans=Array(S.qs.length).fill(null);S.fl=Array(S.qs.length).fill(false);
+    quizView();
+  });
+}
+function updTimer(){const t=document.getElementById('t');if(t){t.textContent=fmt(S.left);t.classList.toggle('low',S.left<=300)}}
+
+function quizView(){
+  const T=S.qs.length, q=S.qs[S.i], pr=S.mode==='practice', done=S.done;
+  const reveal=done||(pr&&S.ans[S.i]!==null);
+  const n=S.ans.filter(a=>a!==null).length, nr=S.qs.filter((x,k)=>S.ans[k]===x.a).length;
+  const opts=q.o.map((o,k)=>{
+    let cls='opt';
+    if(reveal){ if(k===q.a)cls+=' right'; else if(S.ans[S.i]===k)cls+=' wrong'; }
+    else if(S.ans[S.i]===k) cls+=' sel';
+    return `<label class="${cls}"><input type="radio" name="o" id="o${k}" value="${k}" ${S.ans[S.i]===k?'checked':''} ${reveal?'disabled':''}><span>${esc(o)}</span></label>`;
+  }).join('');
+  const grid=S.qs.map((x,k)=>{
+    let c='';
+    if(done||(pr&&S.ans[k]!==null)) c=S.ans[k]===x.a?'r':'w'; else if(S.ans[k]!==null) c='ans';
+    if(S.fl[k]&&!done&&!pr) c+=' fl';
+    if(k===S.i) c+=' cur';
+    return `<button class="${c}" data-j="${k}" aria-label="Spørsmål ${k+1}">${k+1}</button>`;
+  }).join('');
+  const barLeft = done?`<button class="btn ghost" id="back">← Resultat</button>`
+    : pr?`<button class="btn ghost" id="home">← Meny</button>`
+    : `<span class="timer" id="t">${fmt(S.left)}</span>`;
+  const barText = done?'Gjennomgang': pr?`${nr} riktige av ${n} besvart`:`${n} av ${T} besvart`;
+  app.innerHTML=`
+  <div class="bar">${barLeft}
+    <div class="prog"><span>${barText}</span><div class="track"><div class="fill" style="width:${(done?(S.i+1)/T:n/T)*100}%"></div></div></div>
+  </div>
+  <div class="panel">
+    <div class="qhead"><span class="eyebrow">Spørsmål ${S.i+1} / ${T} · ${esc(q.c)}</span>
+      ${done||pr?'':`<button class="flag ${S.fl[S.i]?'on':''}" id="flag">${S.fl[S.i]?'Markert':'Marker'}</button>`}</div>
+    <div class="qtext">${esc(q.q)}</div>
+    <div class="opts">${opts}</div>
+    ${reveal?`<div class="expl"><b>${S.ans[S.i]===q.a?'Riktig.':S.ans[S.i]===null?'Ikke besvart.':'Feil.'}</b> ${esc(q.e)}</div>`:''}
+    <div class="nav">
+      <button class="btn ghost" id="prev" ${S.i===0?'disabled':''}>Forrige</button>
+      ${S.i<T-1?`<button class="btn ${pr&&reveal?'':'ghost'}" id="next">Neste</button>`:(done?'':pr?`<button class="btn" id="home2">Ferdig</button>`:`<button class="btn" id="end">Lever prøven</button>`)}
+    </div>
+    ${!done&&!pr&&S.confirm?`<div class="confirm"><div>${T-n?`Du har <b>${T-n}</b> ubesvarte spørsmål. `:''}${S.fl.filter(Boolean).length?`<b>${S.fl.filter(Boolean).length}</b> er markert. `:''}Vil du levere?</div><div class="row"><button class="btn" id="yes">Lever</button><button class="btn ghost" id="no">Fortsett prøven</button></div></div>`:''}
+  </div>
+  <div class="grid">${grid}</div>
+  ${done||pr?'':`<div class="legend"><span>Blå = besvart</span><span>Oransje prikk = markert</span></div><div class="nav"><span></span><button class="btn" id="end2">Lever prøven</button></div>`}`;
+  app.querySelectorAll('input[name=o]').forEach(r=>r.onchange=()=>{S.ans[S.i]=+r.value;quizView()});
+  app.querySelectorAll('.grid button').forEach(b=>b.onclick=()=>{S.i=+b.dataset.j;S.confirm=false;quizView()});
+  const on=(id,f)=>{const el=document.getElementById(id);if(el)el.onclick=f};
+  on('prev',()=>{S.i--;S.confirm=false;quizView()});
+  on('next',()=>{S.i++;S.confirm=false;quizView()});
+  on('flag',()=>{S.fl[S.i]=!S.fl[S.i];quizView()});
+  on('end',()=>{S.confirm=true;quizView()});
+  on('end2',()=>{S.confirm=true;quizView();window.scrollTo(0,0)});
+  on('yes',finish); on('no',()=>{S.confirm=false;quizView()});
+  on('back',resultView); on('home',()=>{savePractice();startView()}); on('home2',()=>{savePractice();startView()});
+}
+
+function savePractice(){
+  if(!S||S.mode!=='practice'||S.savedP||!dbRef) return;
+  const ans=S.qs.map((q,k)=>[q,S.ans[k]]).filter(([,a])=>a!==null);
+  if(!ans.length) return;
+  S.savedP=true;
+  const r=ans.filter(([q,a])=>a===q.a).length;
+  dbRef.add({mode:'practice',ts:Date.now(),cats:{[S.cat]:{r,t:ans.length}},wrong:ans.filter(([q,a])=>a!==q.a).map(([q])=>q.q)}).catch(()=>{});
+}
+function finish(){
+  clearInterval(tick);S.done=true;
+  if(S.mode==='exam'&&dbRef){
+    const cs={};S.qs.forEach((q,k)=>{cs[q.c]=cs[q.c]||{r:0,t:0};cs[q.c].t++;if(S.ans[k]===q.a)cs[q.c].r++});
+    const right=S.qs.filter((q,k)=>S.ans[k]===q.a).length;
+    dbRef.add({mode:'exam',wrong:S.qs.filter((q,k)=>S.ans[k]!==q.a).map(q=>q.q),ts:Date.now(),right,total:S.qs.length,secs:SECS-Math.max(S.left,0),pass:right>=PASS,unanswered:S.ans.filter(a=>a===null).length,cats:cs}).then(()=>{S.saved=true;const e=document.getElementById('saved');if(e)e.textContent='Resultatet er lagret.'},()=>{const e=document.getElementById('saved');if(e)e.textContent='Resultatet ble ikke lagret. Nettleseren tillater ikke lagring.'});
+  }
+  resultView();
+}
+function resultView(){
+  const T=S.qs.length, right=S.qs.filter((q,k)=>S.ans[k]===q.a).length, pass=right>=PASS;
+  const cs={};
+  S.qs.forEach((q,k)=>{cs[q.c]=cs[q.c]||[0,0];cs[q.c][1]++;if(S.ans[k]===q.a)cs[q.c][0]++});
+  const used=SECS-Math.max(S.left,0);
+  app.innerHTML=`
+  <div class="result">
+    <div class="eyebrow">Resultat</div>
+    <div class="verdict ${pass?'pass':'fail'}">${pass?'Bestått':'Ikke bestått'}</div>
+    <div>${right} av ${T} riktige (${Math.round(right/T*100)} %). Krav: ${PASS}. Brukt tid: ${fmt(used)}.</div>
+    ${S.mode==='exam'?`<div class="disc" id="saved" style="margin-top:0">${S.saved?'Resultatet er lagret.':dbRef?'Lagrer …':''}</div>`:''}
+  </div>
+  <div class="panel">
+    <h3>Per tema</h3>
+    <div class="cats">${Object.entries(cs).map(([c,[r,t]])=>`<div class="cat"><span>${esc(c)}</span><span style="font-variant-numeric:tabular-nums">${r}/${t}</span><div class="track"><div class="fill" style="width:${r/t*100}%;background:var(${r/t>=.75?'--ok':'--bad'})"></div></div></div>`).join('')}</div>
+    <div class="nav"><button class="btn ghost" id="rev">Se gjennom svarene</button><button class="btn" id="new">Til menyen</button></div>
+  </div>
+  <div class="grid">${S.qs.map((q,k)=>`<button class="${S.ans[k]===q.a?'r':'w'}" data-j="${k}" aria-label="Spørsmål ${k+1}">${k+1}</button>`).join('')}</div>
+  <div class="legend"><span>Grønn = riktig</span><span>Rød = feil eller ubesvart</span></div>`;
+  document.getElementById('rev').onclick=()=>{S.i=S.qs.findIndex((q,k)=>S.ans[k]!==q.a);if(S.i<0)S.i=0;quizView()};
+  document.getElementById('new').onclick=startView;
+  app.querySelectorAll('.grid button').forEach(b=>b.onclick=()=>{S.i=+b.dataset.j;quizView()});
+  window.scrollTo(0,0);
+}
+startView();
+</script>
+</body>
+</html>
